@@ -78,25 +78,39 @@ time; the plugin does not read environment tokens or write credential stores.
 
 ## Use from OrgSDK
 
+These examples use a demo served on port 3000 of the browser host. The first reads a heading. The second expects an email field and a Continue button on that demo.
+
 ```typescript
-const tab = await browserCdp.openPage({ url: "https://example.com" });
-console.log(await browserCdp.snapshot({ pageId: tab.pageId }));
-console.log(await browserCdp.readText({ pageId: tab.pageId }));
-const image = await browserCdp.screenshot({ pageId: tab.pageId });
-// image = { mimeType: "image/png", base64: "..." }
-await browserCdp.closePage({ pageId: tab.pageId });
+// Open your local demo in a new browser tab.
+const { pageId } = await browserCdp.openPage({
+  url: "http://127.0.0.1:3000/",
+});
+
+try {
+  // Read the heading your visitor sees at the top of the page.
+  return await browserCdp.readText({ pageId, selector: "h1" });
+} finally {
+  // Close the tab even if the demo page has no heading.
+  await browserCdp.closePage({ pageId });
+}
 ```
 
 ```typescript
-const tabs = await browserCdp.listPages({});
-const pageId = tabs[0].pageId;
-await browserCdp.fill({
-	pageId,
-	selector: "#email",
-	value: "test@example.com",
+// Open a local demo form with an email field and a Continue button.
+const { pageId } = await browserCdp.openPage({
+  url: "http://127.0.0.1:3000/",
 });
-await browserCdp.click({ pageId, selector: 'role=button[name="Continue"]' });
-console.log(await browserCdp.readText({ pageId, selector: "main" }));
+
+try {
+  // Fill the demo form with a test address.
+  await browserCdp.fill({ pageId, selector: "#email", value: "test@example.com" });
+  await browserCdp.click({ pageId, selector: 'role=button[name="Continue"]' });
+
+  // Read the confirmation displayed by the form.
+  return await browserCdp.readText({ pageId, selector: "main" });
+} finally {
+  await browserCdp.closePage({ pageId });
+}
 ```
 
 | Tool           | Purpose                                                       |
@@ -148,10 +162,15 @@ dependencies. The package command normalizes archive timestamps, ownership and
 permissions so repeated source builds have the same checksum:
 
 ```sh
+# Install the versions recorded for this plugin.
 bun install --frozen-lockfile
+
+# Check the source and run the tests.
 bun run check
 bun run typecheck
 bun run test
+
+# Validate the plugin and build its package.
 bun run validate
 bun run package
 bun run version-guard
@@ -178,6 +197,7 @@ The authoring SDK's `bun run package` produces a source artifact. The local
 OrgSDK executor requires its self-contained ESM adapter instead:
 
 ```sh
+# Build an executor package from this checkout.
 orgsdk-executor package-plugin \
   --directory "$PWD" --output "$PWD/release" \
   --embed-dependencies playwright-core --license "$PWD/LICENSE"
@@ -191,6 +211,7 @@ notices. Its `package_url` is blank for local installation.
 Preinstall into the selected project's executor:
 
 ```sh
+# Install the built plugin for your project. Replace PROJECT_ID and the data path.
 orgsdk-executor install --agent PROJECT_ID \
   --manifest release/browser-cdp.manifest.json \
   --file release/browser-cdp.mjs --data /path/to/executor-data
