@@ -1,6 +1,6 @@
 {
 	"name": "@orgsdk/plugin-browser-cdp",
-	"version": "0.1.2",
+	"version": "0.1.4",
 	"description": "Remote Chrome automation over CDP, including self-hosted Steel Browser.",
 	"type": "module",
 	"private": true,
